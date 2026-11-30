@@ -48,4 +48,9 @@ public class Item {
     private Set<String> usersWhoVoted = new HashSet<>();
     private Double sentimentRating = 0.5;
     private Double expertSentimentRating = 0.5;
+    private int noveltyScore;
+    private int usefulnessScore;
+    private String aiSummary;
+    private String noveltyReasoning;
+    private String usefulnessReasoning;
 }

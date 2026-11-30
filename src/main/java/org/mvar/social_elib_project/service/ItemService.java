@@ -7,6 +7,7 @@ import org.mvar.social_elib_project.model.Role;
 import org.mvar.social_elib_project.model.User;
 import org.mvar.social_elib_project.payload.request.item.AddItemRequest;
 import org.mvar.social_elib_project.payload.request.item.UpdateItemRequest;
+import org.mvar.social_elib_project.payload.response.AnalysisResult;
 import org.mvar.social_elib_project.repository.CommentRepository;
 import org.mvar.social_elib_project.repository.ItemRepository;
 import org.mvar.social_elib_project.repository.UserRepository;
@@ -27,6 +28,8 @@ public class ItemService {
     private final ImageService imageService;
     private final FileUploadService fileUploadService;
     private final AuthService authService;
+    private final TextExtractorService textExtractorService;
+    private final DocumentAnalysisService documentAnalysisService;
 
     public Item createNewItem(AddItemRequest request, MultipartFile image, MultipartFile pdf) throws IOException {
         User user = authService.getAuthenticatedUser();
@@ -45,7 +48,7 @@ public class ItemService {
 
         String imageUrl = (image != null && !image.isEmpty()) ? imageService.saveImage(image) : null;
 
-        Item item = Item.builder()
+        Item.ItemBuilder itemBuilder = Item.builder()
                 .name(request.name())
                 .author(request.author())
                 .description(request.description())
@@ -55,9 +58,32 @@ public class ItemService {
                 .image(imageUrl)
                 .user(user.getUsersname())
                 .usersWhoVoted(new HashSet<>())
-                .expertComment(new HashSet<>())
-                .build();
+                .expertComment(new HashSet<>());
 
+        if(pdf != null && !pdf.isEmpty()) {
+            try {
+                String extractedText = textExtractorService.extractText(pdf);
+                if (!extractedText.isBlank()) {
+                    AnalysisResult analysis = documentAnalysisService.analyzeDocument(
+                            request.name(),
+                            request.category(),
+                            request.description(),
+                            extractedText
+                    );
+                    itemBuilder
+                            .noveltyScore(analysis.noveltyScore())
+                            .usefulnessScore(analysis.usefulnessScore())
+                            .aiSummary(analysis.summary())
+                            .noveltyReasoning(analysis.noveltyReasoning())
+                            .usefulnessReasoning(analysis.usefulnessReasoning());
+                }
+            } catch (Exception ex) {
+                // Логуємо помилку, але не блокуємо створення предмета
+                System.out.println("Failed to analyze PDF for item " + request.name() + "\n\n" + ex.getMessage());
+            }
+        }
+
+        Item item = itemBuilder.build();
         item.setCreationDate(LocalDateTime.now());
         item.setItemId(idCounterService.generateSequence("items_sequence"));
         return itemRepository.save(item);
