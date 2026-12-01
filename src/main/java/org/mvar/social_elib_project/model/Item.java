@@ -53,4 +53,5 @@ public class Item {
     private String aiSummary;
     private String noveltyReasoning;
     private String usefulnessReasoning;
+    private int socioScientificScore;
 }

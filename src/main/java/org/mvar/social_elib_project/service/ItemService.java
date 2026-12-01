@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -58,7 +60,9 @@ public class ItemService {
                 .image(imageUrl)
                 .user(user.getUsersname())
                 .usersWhoVoted(new HashSet<>())
-                .expertComment(new HashSet<>());
+                .expertComment(new HashSet<>())
+                .expertSentimentRating((double) 0)
+                .sentimentRating((double) 0);
 
         if(pdf != null && !pdf.isEmpty()) {
             try {
@@ -191,6 +195,7 @@ public class ItemService {
         }
         userRepository.save(author);
         item.setRating(item.getRating() + vote);
+        setAIScore(itemId);
         return itemRepository.save(item);
     }
 
@@ -202,6 +207,7 @@ public class ItemService {
         }
         item.setRating(item.getRating() - (Integer.compare(item.getRating(), 0)));
         item.getUsersWhoVoted().remove(username);
+        setAIScore(itemId);
         return itemRepository.save(item);
     }
 
@@ -210,6 +216,22 @@ public class ItemService {
                 .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemId));
         User user = authService.getAuthenticatedUser();
         return item.getUsersWhoVoted().contains(user.getEmail());
+    }
+
+    public void setAIScore(Long itemId) {
+        Item item = itemRepository.findItemByItemId(itemId)
+                .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemId));
+        BigDecimal sentiment = BigDecimal.valueOf(item.getSentimentRating())
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(0, RoundingMode.DOWN);
+        BigDecimal expertSentiment = BigDecimal.valueOf(item.getExpertSentimentRating())
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(0, RoundingMode.DOWN);
+        double result = 1+0.99*(0.1*item.getRating()+0.2*item.getNoveltyScore()+0.35*item.getUsefulnessScore()+0.25*sentiment.doubleValue()+0.2* expertSentiment.doubleValue());
+        BigDecimal roundResult = BigDecimal.valueOf(result)
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(0, RoundingMode.DOWN);
+        item.setSocioScientificScore(roundResult.intValue());
     }
 }
 
