@@ -30,6 +30,7 @@ public class CommentService {
                 .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemId));
         User user = authService.getAuthenticatedUser();
         double sentiment = sentimentAnalysisService.analyzeSentiment(addCommentRequest.text());
+        System.out.println(sentiment);
         Comment comment = Comment.builder()
                 .text(addCommentRequest.text())
                 .itemId(item.getItemId())
@@ -38,12 +39,13 @@ public class CommentService {
                 .build();
         comment.setDate(LocalDateTime.now());
         comment.setCommentId(idCounterService.generateSequence("comments_sequence"));
-
+        commentRepository.save(comment);
         AverageScoreProjection projection = commentRepository.getAverageSentimentScoreByItemId(itemId);
         Double averageScore = (projection != null) ? projection.getAverageScore() : null;
+        System.out.println(averageScore);
         item.setSentimentRating(averageScore != null ? averageScore : sentiment);
-        itemService.setAIScore(itemId);
         itemRepository.save(item);
+        itemService.setAIScore(itemId);
         return commentRepository.save(comment);
     }
 
@@ -85,7 +87,7 @@ public class CommentService {
         double sentiment = sentimentAnalysisService.analyzeSentiment(request.text());
         comment.setText(request.text());
         comment.setSentiment(sentiment);
-
+        commentRepository.save(comment);
         AverageScoreProjection projection = commentRepository.getAverageSentimentScoreByItemId(item.getItemId());
         Double averageScore = (projection != null) ? projection.getAverageScore() : null;
         item.setSentimentRating(averageScore != null ? averageScore : comment.getSentiment());
@@ -115,7 +117,7 @@ public class CommentService {
                 .build();
         item.getExpertComment().add(expertComment);
         expertComment.setExpertCommentId(idCounterService.generateSequence("expert_comments_sequence"));
-
+        itemRepository.save(item);
         double averageExpertScore = item.getExpertComment().stream()
                 .mapToDouble(ExpertComment::getSentiment)
                 .average()
@@ -197,6 +199,7 @@ public class CommentService {
         double sentiment = sentimentAnalysisService.analyzeSentiment(request.text());
         commentToUpdate.setText(request.text());
         commentToUpdate.setSentiment(sentiment);
+        itemRepository.save(item);
         double averageExpertScore = item.getExpertComment().stream()
                 .mapToDouble(ExpertComment::getSentiment)
                 .average()

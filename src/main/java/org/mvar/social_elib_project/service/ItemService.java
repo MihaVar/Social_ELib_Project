@@ -61,8 +61,9 @@ public class ItemService {
                 .user(user.getUsersname())
                 .usersWhoVoted(new HashSet<>())
                 .expertComment(new HashSet<>())
-                .expertSentimentRating((double) 0)
-                .sentimentRating((double) 0);
+                .expertSentimentRating(0.5)
+                .sentimentRating(0.5)
+                .socioScientificScore(50);
 
         if(pdf != null && !pdf.isEmpty()) {
             try {
@@ -195,6 +196,7 @@ public class ItemService {
         }
         userRepository.save(author);
         item.setRating(item.getRating() + vote);
+        itemRepository.save(item);
         setAIScore(itemId);
         return itemRepository.save(item);
     }
@@ -207,6 +209,7 @@ public class ItemService {
         }
         item.setRating(item.getRating() - (Integer.compare(item.getRating(), 0)));
         item.getUsersWhoVoted().remove(username);
+        itemRepository.save(item);
         setAIScore(itemId);
         return itemRepository.save(item);
     }
@@ -221,17 +224,22 @@ public class ItemService {
     public void setAIScore(Long itemId) {
         Item item = itemRepository.findItemByItemId(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemId));
+        System.out.println(item.getItemId());
         BigDecimal sentiment = BigDecimal.valueOf(item.getSentimentRating())
                 .multiply(BigDecimal.valueOf(100))
-                .setScale(0, RoundingMode.DOWN);
+                .setScale(0, RoundingMode.HALF_UP);
+        System.out.println(sentiment);
         BigDecimal expertSentiment = BigDecimal.valueOf(item.getExpertSentimentRating())
                 .multiply(BigDecimal.valueOf(100))
-                .setScale(0, RoundingMode.DOWN);
+                .setScale(0, RoundingMode.HALF_UP);
+        System.out.println(expertSentiment);
         double result = 1+0.99*(0.1*item.getRating()+0.2*item.getNoveltyScore()+0.35*item.getUsefulnessScore()+0.25*sentiment.doubleValue()+0.2* expertSentiment.doubleValue());
+        System.out.println(result);
         BigDecimal roundResult = BigDecimal.valueOf(result)
-                .multiply(BigDecimal.valueOf(100))
-                .setScale(0, RoundingMode.DOWN);
+                .setScale(0, RoundingMode.HALF_UP);
+        System.out.println(roundResult.intValue());
         item.setSocioScientificScore(roundResult.intValue());
+        itemRepository.save(item);
     }
 }
 
