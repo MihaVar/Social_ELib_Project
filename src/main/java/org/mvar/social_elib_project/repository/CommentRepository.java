@@ -21,4 +21,7 @@ public interface CommentRepository extends MongoRepository<Comment, Long> {
             "{ '$group': { '_id': null, 'averageScore': { '$avg': '$sentiment' } } }"
     })
     AverageScoreProjection getAverageSentimentScoreByItemId(long itemId);
+
+    boolean existsByItemId(Long itemId);
+
 }

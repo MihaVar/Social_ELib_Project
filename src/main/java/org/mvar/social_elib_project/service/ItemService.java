@@ -32,6 +32,7 @@ public class ItemService {
     private final AuthService authService;
     private final TextExtractorService textExtractorService;
     private final DocumentAnalysisService documentAnalysisService;
+    private final AIScoreService aiScoreService;
 
     public Item createNewItem(AddItemRequest request, MultipartFile image, MultipartFile pdf) throws IOException {
         User user = authService.getAuthenticatedUser();
@@ -197,7 +198,7 @@ public class ItemService {
         userRepository.save(author);
         item.setRating(item.getRating() + vote);
         itemRepository.save(item);
-        setAIScore(itemId);
+        aiScoreService.setAIScore(itemId);
         return itemRepository.save(item);
     }
 
@@ -210,7 +211,7 @@ public class ItemService {
         item.setRating(item.getRating() - (Integer.compare(item.getRating(), 0)));
         item.getUsersWhoVoted().remove(username);
         itemRepository.save(item);
-        setAIScore(itemId);
+        aiScoreService.setAIScore(itemId);
         return itemRepository.save(item);
     }
 
@@ -221,7 +222,7 @@ public class ItemService {
         return item.getUsersWhoVoted().contains(user.getEmail());
     }
 
-    public void setAIScore(Long itemId) {
+    /* public void setAIScore(Long itemId) {
         Item item = itemRepository.findItemByItemId(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemId));
         System.out.println(item.getItemId());
@@ -240,6 +241,6 @@ public class ItemService {
         System.out.println(roundResult.intValue());
         item.setSocioScientificScore(roundResult.intValue());
         itemRepository.save(item);
-    }
+    }*/
 }
 

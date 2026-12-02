@@ -23,7 +23,7 @@ public class CommentService {
     private final IdCounterService idCounterService;
     private final AuthService authService;
     private final SentimentAnalysisService sentimentAnalysisService;
-    private final ItemService itemService;
+    private final AIScoreService aiScoreService;
 
     public Comment addCommentToItem(AddCommentRequest addCommentRequest, long itemId) {
         Item item = itemRepository.findItemByItemId(itemId)
@@ -45,7 +45,7 @@ public class CommentService {
         System.out.println(averageScore);
         item.setSentimentRating(averageScore != null ? averageScore : sentiment);
         itemRepository.save(item);
-        itemService.setAIScore(itemId);
+        aiScoreService.setAIScore(itemId);
         return commentRepository.save(comment);
     }
 
@@ -62,7 +62,7 @@ public class CommentService {
         AverageScoreProjection projection = commentRepository.getAverageSentimentScoreByItemId(item.getItemId());
         Double averageScore = (projection != null) ? projection.getAverageScore() : null;
         item.setSentimentRating(averageScore != null ? averageScore : comment.getSentiment());
-        itemService.setAIScore(item.getItemId());
+        aiScoreService.setAIScore(item.getItemId());
         itemRepository.save(item);
         commentRepository.deleteByCommentId(id);
     }
@@ -92,7 +92,7 @@ public class CommentService {
         Double averageScore = (projection != null) ? projection.getAverageScore() : null;
         item.setSentimentRating(averageScore != null ? averageScore : comment.getSentiment());
         itemRepository.save(item);
-        itemService.setAIScore(item.getItemId());
+        aiScoreService.setAIScore(item.getItemId());
         return commentRepository.save(comment);
     }
 
@@ -123,7 +123,7 @@ public class CommentService {
                 .average()
                 .orElse(sentiment);
         item.setExpertSentimentRating(averageExpertScore);
-        itemService.setAIScore(itemId);
+        aiScoreService.setAIScore(itemId);
         return itemRepository.save(item);
     }
 
@@ -156,7 +156,7 @@ public class CommentService {
         Double averageScore = (projection != null) ? projection.getAverageScore() : null;
         item.setExpertSentimentRating(averageScore != null ? averageScore : item.getExpertSentimentRating());
         item.getExpertComment().remove(commentToDelete);
-        itemService.setAIScore(item.getItemId());
+        aiScoreService.setAIScore(item.getItemId());
         itemRepository.save(item);
     }
 
@@ -205,7 +205,7 @@ public class CommentService {
                 .average()
                 .orElse(sentiment);
         item.setExpertSentimentRating(averageExpertScore);
-        itemService.setAIScore(item.getItemId());
+        aiScoreService.setAIScore(item.getItemId());
         itemRepository.save(item);
     }
 
