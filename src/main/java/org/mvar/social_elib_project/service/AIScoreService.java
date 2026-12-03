@@ -24,7 +24,7 @@ public class AIScoreService {
         List<WeightedMetric> activeMetrics = new ArrayList<>();
 
         // Базові метрики предмета (перевіряємо на null, якщо поля обгорткові)
-        addIfPresent(activeMetrics, (double) item.getRating(), 0.1);
+        addIfPresent(activeMetrics, (double) item.getRating(), 0.05);
         addIfPresent(activeMetrics, (double) item.getNoveltyScore(), 0.2);
         addIfPresent(activeMetrics, (double) item.getUsefulnessScore(), 0.35);
 
@@ -70,8 +70,8 @@ public class AIScoreService {
             return 0.0;
         }
 
-        // Загальна сума всіх базових ваг (0.1 + 0.2 + 0.35 + 0.25 + 0.2 = 1.1)
-        double totalBaseWeight = 0.1 + 0.2 + 0.35 + 0.25 + 0.2;
+        // Загальна сума всіх базових ваг (0.05 + 0.2 + 0.35 + 0.25 + 0.15 = 1)
+        double totalBaseWeight = 0.05 + 0.2 + 0.35 + 0.25 + 0.15;
 
         double activeWeightSum = 0.0;
         for (WeightedMetric metric : activeMetrics) {

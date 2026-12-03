@@ -62,9 +62,8 @@ public class ItemService {
                 .user(user.getUsersname())
                 .usersWhoVoted(new HashSet<>())
                 .expertComment(new HashSet<>())
-                .expertSentimentRating(0.5)
-                .sentimentRating(0.5)
-                .socioScientificScore(50);
+                .expertSentimentRating(null)
+                .sentimentRating(null);
 
         if(pdf != null && !pdf.isEmpty()) {
             try {
@@ -92,7 +91,9 @@ public class ItemService {
         Item item = itemBuilder.build();
         item.setCreationDate(LocalDateTime.now());
         item.setItemId(idCounterService.generateSequence("items_sequence"));
-        return itemRepository.save(item);
+        itemRepository.save(item);
+        aiScoreService.setAIScore(item.getItemId());
+        return itemRepository.findItemByItemId(item.getItemId()).orElse(item);
     }
 
 
